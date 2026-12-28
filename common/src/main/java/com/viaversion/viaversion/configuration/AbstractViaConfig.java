@@ -91,7 +91,6 @@ public class AbstractViaConfig extends Config implements ViaVersionConfig {
     private JsonElement resourcePack1_17PromptMessage;
     private WorldIdentifiers map1_16WorldNames;
     private boolean cache1_17Light;
-    private boolean translateOcelotToCat;
     private boolean enforceSecureChat;
     private boolean handleInvalidItemCount;
     private boolean backupNestedItems;
@@ -172,7 +171,6 @@ public class AbstractViaConfig extends Config implements ViaVersionConfig {
             worlds.getOrDefault("nether", WorldIdentifiers.NETHER_DEFAULT),
             worlds.getOrDefault("end", WorldIdentifiers.END_DEFAULT));
         cache1_17Light = getBoolean("cache-1_17-light", true);
-        translateOcelotToCat = getBoolean("translate-ocelot-to-cat", true);
         enforceSecureChat = getBoolean("enforce-secure-chat", false);
         handleInvalidItemCount = getBoolean("handle-invalid-item-count", false);
         backupNestedItems = getBoolean("backup-nested-items", false);
@@ -608,11 +606,6 @@ public class AbstractViaConfig extends Config implements ViaVersionConfig {
     @Override
     public boolean isArmorToggleFix() {
         return false;
-    }
-
-    @Override
-    public boolean translateOcelotToCat() {
-        return translateOcelotToCat;
     }
 
     @Override

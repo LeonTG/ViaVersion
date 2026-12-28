@@ -477,13 +477,6 @@ public interface ViaVersionConfig extends Config {
     boolean isArmorToggleFix();
 
     /**
-     * If disabled, tamed cats will be displayed as ocelots to 1.14+ clients on 1.13 servers. Otherwise, ocelots (tamed and untamed) will be displayed as cats.
-     *
-     * @return true if enabled
-     */
-    boolean translateOcelotToCat();
-
-    /**
      * Returns the value of the "enforce secure chat" setting sent to 1.19+ clients on join.
      *
      * @return the value sent to 1.19+ clients on join

@@ -117,16 +117,23 @@ public class EntityPacketRewriter1_14 extends EntityRewriter<ClientboundPackets1
         });
 
         final PacketHandler mobTrackerHandler = trackerAndRewriterHandler(Types1_14.ENTITY_DATA_LIST);
+        final PacketHandler catTrackerHandler = trackerAndRewriterHandler(Types1_14.ENTITY_DATA_LIST, EntityTypes1_14.CAT);
         registerLegacyAddMob(ClientboundPackets1_13.ADD_MOB, Types1_13_2.ENTITY_DATA_LIST, Types1_14.ENTITY_DATA_LIST);
         protocol.appendClientbound(ClientboundPackets1_13.ADD_MOB, wrapper -> {
-            int entityType = wrapper.get(Types.VAR_INT, 1);
-            if (EntityTypes1_13.EntityType.findById(entityType) == null) {
+            int entityTypeId = wrapper.get(Types.VAR_INT, 1);
+            EntityTypes1_13.EntityType entityType = EntityTypes1_13.EntityType.findById(entityTypeId);
+
+            if (entityType == null) {
                 // <= 1.13.2 will ignore unknown entity types, 1.14+ will spawn a pig as default
                 wrapper.cancel();
                 return;
             }
 
-            mobTrackerHandler.handle(wrapper);
+            if (entityType == EntityTypes1_13.EntityType.OCELOT) {
+                handleOcelotCatTranslation(wrapper, mobTrackerHandler, catTrackerHandler);
+            } else {
+                mobTrackerHandler.handle(wrapper);
+            }
         });
 
         protocol.registerClientbound(ClientboundPackets1_13.ADD_PAINTING, new PacketHandlers() {
@@ -374,16 +381,6 @@ public class EntityPacketRewriter1_14 extends EntityRewriter<ClientboundPackets1
     }
 
     @Override
-    public void onMappingDataLoaded() {
-        super.onMappingDataLoaded();
-        if (Via.getConfig().translateOcelotToCat()) {
-            // A better solution for this would be to despawn the ocelot and spawn a cat in its place, but that would
-            // require a lot of data tracking and is not worth the effort.
-            mapEntityType(EntityTypes1_13.EntityType.OCELOT, EntityTypes1_14.CAT);
-        }
-    }
-
-    @Override
     public EntityType typeFromId(int type) {
         return EntityTypes1_14.getTypeFromId(type);
     }
@@ -431,5 +428,32 @@ public class EntityPacketRewriter1_14 extends EntityRewriter<ClientboundPackets1
             pose = 6;
         }
         return pose;
+    }
+
+    private void handleOcelotCatTranslation(PacketWrapper wrapper, PacketHandler mobTrackerHandler, PacketHandler catTrackerHandler) {
+        // handle cat first, so the entity type is right when tracker and entity data rewriter handles this entity
+        List<EntityData> entityData = wrapper.get(Types1_14.ENTITY_DATA_LIST, 0);
+        boolean isCat = false;
+
+        for (EntityData data : entityData) {
+            if (data.id() != 15) { // 15 = cat type on 1.13 (this runs before translation, as translation removes cat type)
+                continue;
+            }
+
+            int catType = (int) data.getValue();
+
+            if (catType > 0 && catType < 4) {
+                wrapper.set(Types.VAR_INT, 1, EntityTypes1_14.CAT.getId());
+                isCat = true;
+            }
+            break;
+        }
+
+        // then add to tracker, so we can store its data
+        if (isCat) {
+            catTrackerHandler.handle(wrapper);
+        } else {
+            mobTrackerHandler.handle(wrapper);
+        }
     }
 }
